@@ -158,10 +158,29 @@ html.light .f-skin {
 }
 
 /* ---------- hero ---------- */
-.f-hero { padding: 110px 28px 80px; }
+.f-hero { padding: 72px 28px 56px; }
+
+.f-hero-lockup {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.f-hero-copy { min-width: 0; }
+
+.f-portrait {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border: 1px solid var(--f-line-strong);
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 28%;
+  background: var(--f-code-inline-bg);
+}
 
 .f-kicker {
-  margin: 0 0 22px;
+  margin: 0 0 8px;
   font: 400 11px 'JetBrains Mono', ui-monospace, monospace;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -178,7 +197,7 @@ html.light .f-skin {
 .f-accent { color: var(--f-rotor); }
 
 .f-belief {
-  margin: 28px 0 0;
+  margin: 20px 0 0;
   max-width: 64ch;
   font-size: 17px;
   line-height: 1.65;
@@ -189,7 +208,7 @@ html.light .f-skin {
   display: flex;
   align-items: baseline;
   gap: 14px;
-  margin-top: 36px;
+  margin-top: 26px;
   flex-wrap: wrap;
 }
 
@@ -206,7 +225,7 @@ html.light .f-skin {
 .f-dotsep { color: var(--f-meta); }
 
 .f-metaline {
-  margin: 44px 0 0;
+  margin: 28px 0 0;
   font: 400 11px 'JetBrains Mono', ui-monospace, monospace;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -278,7 +297,7 @@ html.light .f-skin {
 }
 
 .f-content blockquote {
-  margin: 14px 0 0;
+  margin: 14px 0 30px;
   padding: 0;
   border: 0;
 }
@@ -363,11 +382,23 @@ html.light .f-skin {
   .f-navlinks { gap: 14px; flex-wrap: wrap; justify-content: flex-end; }
   .f-navlink { display: none; }
   .f-section { padding: 52px 20px; }
-  .f-hero { padding: 72px 20px 56px; }
+  .f-hero { padding: 52px 20px 44px; }
+  .f-hero-lockup { gap: 18px; }
+  .f-portrait { width: 72px; height: 72px; }
   .f-content { padding-bottom: 64px; }
-  .f-content h1 { margin-top: 48px; }
+  .f-content h1 { margin-top: 44px; }
   .f-ft { padding: 52px 20px 100px; }
   .f-belief { font-size: 16px; }
+}
+
+@media (max-width: 600px) {
+  .f-hero-lockup {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .f-portrait { width: 64px; height: 64px; }
+  .f-kicker { margin-bottom: 6px; }
 }
 
 @media (max-width: 480px) {

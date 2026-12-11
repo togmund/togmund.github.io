@@ -64,6 +64,8 @@ description: "I'm Ted. A staff engineer at Autotelic, where I build agent-ready 
 
 > Cross-file structural judgements for a TypeScript codebase. Joggle indexes a monorepo into AST facts and asks a judgment model whether shapes match, so coding agents get a compass instead of proxy lint rules.
 
+[Read the Joggle post →](https://autotelic.com/blog/chasing-the-urpflanze/)
+
 ## [Plumb](https://github.com/autotelic/plumb)
 `2025 · TypeScript, Oxlint`
 
@@ -82,7 +84,7 @@ description: "I'm Ted. A staff engineer at Autotelic, where I build agent-ready 
 
 #### Frameworks, Libraries, Environments
 
-`React, React Native, Node.js, Fastify, Cloudflare Workers, Phoenix, Ecto, Rails, ActiveRecord, jQuery, Ajax, Axios, Webpack, Babel, EJS, Express, Storybook, Jest, Cypress, Bootstrap, Materialize, Rebass, Websockets, Expo, TestFlight`
+`Effect, Alchemy, React, React Native, Node.js, Fastify, Cloudflare Workers, Phoenix, Ecto, Rails, ActiveRecord, jQuery, Ajax, Axios, Webpack, Babel, EJS, Express, Storybook, Jest, Cypress, Bootstrap, Materialize, Rebass, Websockets, Expo, TestFlight`
 
 #### Databases & Systems
 
