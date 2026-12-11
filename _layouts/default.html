@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page.title | default: site.title }}</title>
+    <meta name="description" content="{{ page.description | default: site.description | escape }}">
+    <meta name="theme-color" content="#0a0a0a">
+    <link rel="preload" href="{{ '/assets/fonts/inter-tight.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ '/assets/fonts/jetbrains-mono.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+    <script>
+      (function () {
+        var root = document.documentElement
+        var meta = document.querySelector('meta[name="theme-color"]')
+        var mq = window.matchMedia('(prefers-color-scheme: light)')
+
+        function chosen() {
+          try {
+            var value = localStorage.getItem('theme')
+            return value === 'light' || value === 'dark' ? value : null
+          } catch (error) {
+            return null
+          }
+        }
+
+        function apply(theme) {
+          var light = theme === 'light'
+          root.classList.toggle('light', light)
+          root.classList.toggle('dark', !light)
+          if (meta) meta.setAttribute('content', light ? '#f9f5ed' : '#0a0a0a')
+        }
+
+        window.siteTheme = {
+          get: function () {
+            return root.classList.contains('light') ? 'light' : 'dark'
+          },
+          set: function (theme) {
+            apply(theme)
+            try {
+              localStorage.setItem('theme', theme)
+            } catch (error) {}
+          },
+        }
+
+        apply(chosen() || (mq.matches ? 'light' : 'dark'))
+      })()
+    </script>
+  </head>
+  <body>
+    <div class="f-skin">
+      <header class="f-nav">
+        <div class="f-nav-in">
+          <a class="f-brand" href="{{ '/' | relative_url }}">ted ogmundson</a>
+          <nav class="f-navlinks" aria-label="Primary">
+            <a class="f-navlink" href="#experience">Experience</a>
+            <a class="f-navlink" href="#selected-work">Work</a>
+            <a class="f-navlink" href="#skills">Skills</a>
+            <a class="f-navlink" href="#education">Education</a>
+            <a class="f-navcta" href="https://autotelic.com/">autotelic.com →</a>
+            <button class="f-themetoggle" type="button" data-theme-toggle aria-label="Switch to light mode">☀</button>
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        <section class="f-section f-hero">
+          <p class="f-kicker">Staff engineer · Vancouver, BC</p>
+          <h1 class="f-h1">Ted Ogmundson<span class="f-accent">.</span></h1>
+          <p class="f-belief">I'm Ted. A staff engineer at Autotelic, where I build agent-ready codebases and the tooling that keeps coding agents honest. An aspiring birdwatcher, a person who likes to play with systems, and an avid problem-solver who still loves the deeply collaborative culture of tech.</p>
+          <div class="f-cta">
+            <a class="f-arw" href="mailto:togmund@gmail.com">Email me →</a>
+            <span class="f-dotsep">·</span>
+            <a class="f-arw f-dim" href="https://autotelic.com/">Autotelic →</a>
+            <span class="f-dotsep">·</span>
+            <a class="f-arw f-dim" href="https://www.linkedin.com/in/togmund/">LinkedIn →</a>
+          </div>
+          <p class="f-metaline">TypeScript · React · Node.js · Fastify · Cloudflare Workers</p>
+        </section>
+
+        <div class="f-section f-content">
+          {{ content }}
+        </div>
+      </main>
+
+      <footer class="f-ft" id="contact">
+        <a class="f-big" href="mailto:togmund@gmail.com">Let's talk →</a>
+        <div class="f-cols">
+          <a href="mailto:togmund@gmail.com">togmund@gmail.com</a>
+          <a href="https://www.linkedin.com/in/togmund/" target="_blank" rel="noopener">linkedin.com/in/togmund</a>
+          <a href="https://github.com/togmund" target="_blank" rel="noopener">github.com/togmund</a>
+          <a href="https://autotelic.com/" target="_blank" rel="noopener">autotelic.com</a>
+        </div>
+        <p class="f-metaline">Vancouver, BC · 604-600-6867</p>
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        var button = document.querySelector('[data-theme-toggle]')
+        var theme = window.siteTheme
+        if (!button || !theme) return
+
+        function paint() {
+          var light = theme.get() === 'light'
+          button.textContent = light ? '☾' : '☀'
+          button.setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode')
+        }
+
+        paint()
+        button.addEventListener('click', function () {
+          theme.set(theme.get() === 'light' ? 'dark' : 'light')
+          paint()
+        })
+      })()
+    </script>
+  </body>
+</html>
