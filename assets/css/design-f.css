@@ -258,6 +258,11 @@ html.light .f-skin {
   scroll-margin-top: 84px;
 }
 
+/* Keep a little air between a closing note/link and the next entry. */
+.f-content p + h2 {
+  margin-top: 32px;
+}
+
 .f-content h2 a { border-bottom: 1px solid transparent; }
 .f-content h2 a:hover { border-bottom-color: var(--f-fg); }
 
