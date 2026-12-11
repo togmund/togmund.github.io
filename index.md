@@ -4,29 +4,49 @@ layout: default
 
 # **Contact**
 
-#### [togmund@gmail.com](mailto:togmund@gmail.com) \|\| 604-600-6867 \|\| [LinkedIn](https://ca.linkedin.com/in/togmund)
+#### [togmund@gmail.com](mailto:togmund@gmail.com) \|\| 604-600-6867 \|\| [LinkedIn](https://www.linkedin.com/in/togmund/)
+
+---
+
+# **Profile**
+
+Staff engineer at [Autotelic](https://autotelic.com/) in Vancouver, building agent-ready codebases and the deterministic tooling that keeps coding agents on track. I like tight feedback loops, developer experience, and work that leaves a team shipping well after the engagement ends.
 
 ---
 
 # **Education**
 
-[<img src="https://raw.githubusercontent.com/togmund/togmund.github.io/master/images/lighthouse-labs-logo.png"
-     alt="Bench Accounting"
-     style="height:56.3px;" />](https://lighthouselabs.ca/)
+[<img src="/images/lighthouse-labs-logo.png"
+     alt="Lighthouse Labs"
+     style="height:56.3px;" />](https://uvaro.com/)
 
-## [Lighthouse Labs](https://lighthouselabs.ca/) \|\| Oct 2019 to Jan 2020
+## [Lighthouse Labs](https://uvaro.com/) \|\| Oct 2019 to Jan 2020
 
 `Full Stack Web Development`
 
-> Diploma January 2020
+> Diploma January 2020. Lighthouse Labs is now part of [Uvaro](https://uvaro.com/).
 
 ---
 
 # **Work Experience**
 
-[<img src="https://raw.githubusercontent.com/togmund/togmund.github.io/master/images/dooly.svg"
-     alt="Dooly"
+[<img src="/images/autotelic.png"
+     alt="Autotelic"
      style="height:56.3px;" />](https://autotelic.com/)
+
+## [Autotelic](https://autotelic.com/) \|\| Aug 2024 to Present
+
+`Staff Engineer`
+
+> - Build agent-ready codebases and the harnesses around them: deterministic checks, repository structure, and automated quality gates that keep agent-written code productive and reviewable
+> - Design and build full-stack applications and APIs with TypeScript, React, Node.js, Fastify, and serverless platforms for client projects across a range of industries
+> - Work on open-source tools and platforms including [Joggle](https://github.com/autotelic/tackle) for cross-file structural judgements and [Plumb](https://github.com/autotelic/plumb) for TypeScript lint rules
+> - Partner with clients on architecture, scoping, and delivery, and help their teams run the harnesses themselves
+> - Joined as a full stack developer in August 2024 and was promoted to staff engineer
+
+[<img src="/images/dooly.svg"
+     alt="Dooly"
+     style="height:56.3px;" />](https://www.dooly.ai/)
 
 ## [Dooly](https://dooly.ai/) \|\| Sep 2021 to Apr 2024
 
@@ -38,11 +58,11 @@ layout: default
 > - Improved and automated internal processes with tools such as a CLI, Storybook, CircleCI
 > - Worked collaboratively across teams, with departments and customers
 
-[<img src="https://raw.githubusercontent.com/togmund/togmund.github.io/master/images/autotelic.png"
+[<img src="/images/autotelic.png"
      alt="Autotelic"
      style="height:56.3px;" />](https://autotelic.com/)
 
-## [Autotelic](https://autotelic.com/) \|\| May 2020 to Aug 2021
+## [Autotelic](https://autotelic.com/) \|\| May 2020 to Sep 2021
 
 `Full Stack Developer`
 
@@ -53,11 +73,11 @@ layout: default
 > - Worked with clients and product owners to scope solutions, manage project progress, and integrate tools
 > - Maintained Open Source libraries and contributed to existing Open Source projects
 
-[<img src="https://raw.githubusercontent.com/togmund/togmund.github.io/master/images/swerve.png"
+[<img src="/images/swerve.png"
      alt="Swerve Labs"
      style="height:56.3px;" />](http://swervelabs.ca/)
 
-## [Swerve Labs](https://swervelabs.ca/) \|\| Feb 2020 to Mar 2020
+## [Swerve Labs](http://swervelabs.ca/) \|\| Feb 2020 to Mar 2020
 
 `Software Developer - Contract`
 
@@ -65,11 +85,11 @@ layout: default
 > - Integrated a third-party API into the Ruby on Rails Back-End
 > - Deployed to TestFlight and to Heroku on AWS Route53
 
-[<img src="https://raw.githubusercontent.com/togmund/togmund.github.io/master/images/bench-logo.png"
+[<img src="/images/bench-logo.png"
      alt="Bench Accounting"
-     style="height:56.3px;" />](https://bench.co/)
+     style="height:56.3px;" />](https://www.bench.co/)
 
-## [Bench Accounting](https://bench.co/) \|\| Nov 2015 to Sep 2019
+## [Bench Accounting](https://www.bench.co/) \|\| Nov 2015 to Sep 2019
 
 `Application Support Team Lead`
 
@@ -96,27 +116,53 @@ layout: default
 
 #### Frameworks, Libraries, Environments
 
-`React, React Native, Node.JS, Phoenix, Ecto, Rails, ActiveRecord, jQuery, Ajax, Axios, Webpack, Babel, EJS, Express, Storybook, Jest, Cypress, Bootstrap, Materialize, Rebass, Websockets, Expo, TestFlight`
+`React, React Native, Node.js, Fastify, Cloudflare Workers, Phoenix, Ecto, Rails, ActiveRecord, jQuery, Ajax, Axios, Webpack, Babel, EJS, Express, Storybook, Jest, Cypress, Bootstrap, Materialize, Rebass, Websockets, Expo, TestFlight`
 
 #### Databases & Systems
 
-`PostgreSQL, Git, Heroku, AWS Route53`
+`PostgreSQL, Git, Docker, Cloudflare Workers, AWS, Google Cloud Platform, Heroku, Terraform, CircleCI, GitHub Actions, Jenkins, Google Cloud Run`
 
 #### Tools & APIs
 
-`JIRA, Splunk, BrowserStack, Stripe, Spotify, Twilio`
+`OpenAI, Salesforce, Google, Outlook, Gong, Slack, WorkOS, OpenMeter, Stripe, Twilio, JIRA, Splunk, BrowserStack, Spotify`
+
+#### Practices
+
+`Harness engineering, agentic coding, deterministic checks, developer tooling, architecture, technical scoping`
 
 ---
 
-# **Projects**
+# **Selected Work**
 
-## Ted's Strange Squiggles \|\| [github](https://github.com/togmund/rgb_game) \|\| May 2020
+## Joggle \|\| [github](https://github.com/autotelic/tackle) \|\| 2026
+
+`TypeScript, AST, Oxlint, Effect`
+
+> Cross-file structural judgements for a TypeScript codebase. Joggle indexes a monorepo into AST facts and asks a judgment model whether shapes match, so coding agents get a compass instead of proxy lint rules.
+
+## Plumb \|\| [github](https://github.com/autotelic/plumb) \|\| 2025
+
+`TypeScript, Oxlint`
+
+> Opinionated Oxlint rules that keep TypeScript true, including plugins for generics and Effect.
+
+## Autotelic client work \|\| [autotelic.com](https://autotelic.com/#work) \|\| 2024 to Present
+
+`TypeScript, React, Node.js, Fastify, Cloudflare Workers`
+
+> Case studies from the platforms, APIs, and internal tools I've helped build at Autotelic.
+
+---
+
+# **Earlier Projects**
+
+## Ted's Strange Squiggles \|\| May 2020
 
 `Elixir, Phoenix, LiveView, Websockets`
 
 > An aquarium of squiggles. A sort of server-side animation delivered with Phoenix LiveView.
 
-<img src="https://raw.githubusercontent.com/togmund/togmund.github.io/master/images/Screen%20Shot%202020-05-14%20at%205.37.53%20PM.png"
+<img src="/images/Screen%20Shot%202020-05-14%20at%205.37.53%20PM.png"
      alt="Squiggles Example"
      style="width:270px;" />
 
@@ -124,9 +170,9 @@ layout: default
 
 `TypeScript, React, Elixir, Phoenix, Websockets, Rebass, PostgreSQL`
 
-> Hexen is an online, multiplayer, deck-building, role-playing game where each tile on the map is powered by it's own virtual machine.
+> Hexen is an online, multiplayer, deck-building, role-playing game where each tile on the map is powered by its own virtual machine.
 
-<img src="https://raw.githubusercontent.com/togmund/togmund.github.io/master/images/Hexen.png"
+<img src="/images/Hexen.png"
      alt="Hexen Example"
      style="width:270px;" />
 
@@ -136,7 +182,7 @@ layout: default
 
 > A mini e-commerce application built with Rails which processes payments through Stripe.
 
-<img src="https://raw.githubusercontent.com/togmund/togmund.github.io/master/images/Jungle.png"
+<img src="/images/Jungle.png"
      alt="Jungle Example"
      style="width:270px;" />
 
@@ -146,7 +192,7 @@ layout: default
 
 > A Single Page React application that allows users to book and cancel interviews.
 
-## whattado\|\| [github](https://github.com/togmund/whattado) \|\| Nov 2019
+## whattado \|\| [github](https://github.com/togmund/whattado) \|\| Nov 2019
 
 `JavaScript, Express, Ajax, jQuery, Axios, PostgreSQL, Materialize, Heroku`
 
@@ -170,7 +216,7 @@ layout: default
 
 `JavaScript, EJS, Express, Node.JS, Bootstrap`
 
-> A multi page site for shortening urls and and sharing those shortened urls with friends.
+> A multi page site for shortening urls and sharing those shortened urls with friends.
 
 <img src="https://media.giphy.com/media/ggcUNJqBOlU3bp8Jv5/giphy.gif"
      alt="TinyApp Example"
