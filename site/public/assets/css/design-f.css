@@ -1,4 +1,3 @@
-
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body { background: #0a0a0a; color: #ececec; }
@@ -149,10 +148,6 @@ html[data-theme="light"] .f-skin {
   color: var(--f-control-fg-hover);
   border-color: var(--f-rule);
 }
-
-.f-themetoggle .f-icon-moon { display: none; }
-html[data-theme="light"] .f-themetoggle .f-icon-sun { display: none; }
-html[data-theme="light"] .f-themetoggle .f-icon-moon { display: inline; }
 
 /* ---------- page shell ---------- */
 .f-section {

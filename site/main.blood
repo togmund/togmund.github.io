@@ -21,7 +21,7 @@ priv fn page_head(title: str, description: str) -> web.Head {
 /// the old preference, updates the matching `html.light`/`html.dark` classes and
 /// theme-color meta, and labels the toggle icon the same way the Jekyll site did.
 priv fn draw_theme_sync(mut v: web.View<web.NoMsg>) {
-    let js = r#"<script>(function(){var r=document.documentElement,m=document.querySelector('meta[name="theme-color"]');function s(k){try{return localStorage.getItem(k)}catch(e){return null}}function sync(t){var l=t==='light';r.classList.toggle('light',l);r.classList.toggle('dark',!l);if(r.getAttribute('data-theme')!==t)r.setAttribute('data-theme',t);if(m)m.setAttribute('content',l?'#f9f5ed':'#0a0a0a');var b=document.querySelector('[data-bw-theme]');if(b)b.setAttribute('aria-label',l?'Switch to dark mode':'Switch to light mode')}var v=s('bw-theme')||s('theme');var t=(v==='light'||v==='dark')?v:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');sync(t);if(window.MutationObserver)new MutationObserver(function(){sync(r.getAttribute('data-theme')==='light'?'light':'dark')}).observe(r,{attributes:true,attributeFilter:['data-theme']});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){sync(r.getAttribute('data-theme')==='light'?'light':'dark')})})()</script>"#
+    let js = r#"<script>(function(){var r=document.documentElement,m=document.querySelector('meta[name="theme-color"]');function s(k){try{return localStorage.getItem(k)}catch(e){return null}}function sync(t){var l=t==='light';r.classList.toggle('light',l);r.classList.toggle('dark',!l);if(r.getAttribute('data-theme')!==t)r.setAttribute('data-theme',t);if(m)m.setAttribute('content',l?'#f9f5ed':'#0a0a0a');var b=document.querySelector('[data-bw-theme]');if(b){b.setAttribute('aria-label',l?'Switch to dark mode':'Switch to light mode');b.textContent=l?'☾':'☀'}}var v=s('bw-theme')||s('theme');var t=(v==='light'||v==='dark')?v:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');sync(t);if(window.MutationObserver)new MutationObserver(function(){sync(r.getAttribute('data-theme')==='light'?'light':'dark')}).observe(r,{attributes:true,attributeFilter:['data-theme']});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){sync(r.getAttribute('data-theme')==='light'?'light':'dark')})})()</script>"#
     v.raw_html(web.SafeHtml.raw_trusted(js))
 }
 
@@ -47,8 +47,7 @@ priv fn draw_header(mut v: web.View<web.NoMsg>) {
                     v.class("f-themetoggle")
                     v.client_theme_toggle()
                     v.aria_label("Switch to light mode")
-                    v.span { v => v.class("f-icon-sun"); v.aria_hidden(); v.text("☀") }
-                    v.span { v => v.class("f-icon-moon"); v.aria_hidden(); v.text("☾") }
+                    v.text("☀")
                 }
             }
         }
