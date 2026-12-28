@@ -1,0 +1,83 @@
+name: Deploy site
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  BLOOD_VERSION: "0.0.26"
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Clang and lld
+        run: |
+          set -euo pipefail
+          if ! command -v clang >/dev/null 2>&1 || ! command -v wasm-ld >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends clang lld
+          fi
+          clang --version | head -n 1
+
+      - name: Install Blood
+        run: |
+          set -euo pipefail
+          curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version "$BLOOD_VERSION" --root "$RUNNER_TEMP/blood"
+          echo "$RUNNER_TEMP/blood/bin" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/blood-cache" "$RUNNER_TEMP/blood-db"
+          {
+            echo "BLOOD_CC=$(command -v clang)"
+            echo "BLOOD_CACHE_DIR=$RUNNER_TEMP/blood-cache"
+            echo "BLOOD_DB=$RUNNER_TEMP/blood-db"
+          } >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/blood/bin/blood" --version
+
+      - name: Check and build
+        run: |
+          set -euo pipefail
+          blood check --all-errors
+          blood lint
+          blood build togmunt_site.main -o "$RUNNER_TEMP/site-build"
+          "$RUNNER_TEMP/site-build" dist
+          test -f dist/index.html
+          test -f dist/lalh.html
+          test -f dist/tagline.html
+          test -f dist/assets/css/design-f.css
+          test -f "dist/Ted's Resume.pdf"
+          test -f "dist/Resume Format.html"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

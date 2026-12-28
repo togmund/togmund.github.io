@@ -1,12 +1,12 @@
----
----
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body { background: #0a0a0a; color: #ececec; }
-html.light body { background: #f9f5ed; color: #3a352c; }
+html.light body,
+html[data-theme="light"] body { background: #f9f5ed; color: #3a352c; }
 html { color-scheme: dark; scroll-behavior: smooth; }
-html.light { color-scheme: light; }
+html.light,
+html[data-theme="light"] { color-scheme: light; }
 figure, figcaption, blockquote, dl, dd { margin: 0; }
 
 @font-face {
@@ -58,7 +58,8 @@ figure, figcaption, blockquote, dl, dd { margin: 0; }
   -webkit-font-smoothing: antialiased;
 }
 
-html.light .f-skin {
+html.light .f-skin,
+html[data-theme="light"] .f-skin {
   --f-bg: #f9f5ed;
   --f-fg: #3a352c;
   --f-fg-strong: #262218;
@@ -148,6 +149,10 @@ html.light .f-skin {
   color: var(--f-control-fg-hover);
   border-color: var(--f-rule);
 }
+
+.f-themetoggle .f-icon-moon { display: none; }
+html[data-theme="light"] .f-themetoggle .f-icon-sun { display: none; }
+html[data-theme="light"] .f-themetoggle .f-icon-moon { display: inline; }
 
 /* ---------- page shell ---------- */
 .f-section {

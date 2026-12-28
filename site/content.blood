@@ -1,0 +1,363 @@
+namespace togmunt_site
+
+priv fn meta(text: str, mut v: web.View<web.NoMsg>) {
+    v.p { v =>
+        v.code { v =>
+            v.class("language-plaintext highlighter-rouge")
+            v.text(text)
+        }
+    }
+}
+
+priv fn bullet(text: str, mut v: web.View<web.NoMsg>) {
+    v.li { v => v.text(text) }
+}
+
+priv fn job(
+    id: str,
+    name: str,
+    href: str,
+    period: str,
+    bullets: [str],
+    mut v: web.View<web.NoMsg>,
+) {
+    v.h2 { v =>
+        v.id(id)
+        v.a(href) { v => v.text(name) }
+    }
+    meta(period, mut v)
+    v.blockquote { v =>
+        v.ul { v =>
+            for b in bullets {
+                bullet(b, mut v)
+            }
+        }
+    }
+}
+
+priv fn work(
+    id: str,
+    name: str,
+    href: str,
+    period: str,
+    desc: str,
+    mut v: web.View<web.NoMsg>,
+) {
+    v.h2 { v =>
+        v.id(id)
+        v.a(href) { v => v.text(name) }
+    }
+    meta(period, mut v)
+    v.blockquote { v => v.p { v => v.text(desc) } }
+}
+
+priv fn skill_group(id: str, name: str, list: str, mut v: web.View<web.NoMsg>) {
+    v.h4 { v =>
+        v.id(id)
+        v.text(name)
+    }
+    meta(list, mut v)
+}
+
+priv fn project(
+    id: str,
+    name: str,
+    href: str,
+    period: str,
+    desc: str,
+    img_src: str,
+    img_alt: str,
+    mut v: web.View<web.NoMsg>,
+) {
+    v.h2 { v =>
+        v.id(id)
+        if href.is_empty() {
+            v.text(name)
+        } else {
+            v.a(href) { v => v.text(name) }
+        }
+    }
+    meta(period, mut v)
+    v.blockquote { v => v.p { v => v.text(desc) } }
+    if !img_src.is_empty() {
+        v.p { v =>
+            v.img(img_src, img_alt) { v => v.style_attr("width:270px;") }
+        }
+    }
+}
+
+priv fn experience(mut v: web.View<web.NoMsg>) {
+    v.h1 { v => v.id("experience"); v.text("Experience") }
+
+    v.h2 { v =>
+        v.id("staff-engineer-autotelic")
+        v.a("https://autotelic.com/") { v => v.text("Staff Engineer, Autotelic") }
+    }
+    meta("Aug 2024 — Present · Vancouver, BC", mut v)
+    v.blockquote { v =>
+        v.ul { v =>
+            bullet("Build agent-ready codebases and the harnesses around them: deterministic checks, repository structure, and automated quality gates that keep agent-written code productive and reviewable", mut v)
+            bullet("Design and build full-stack applications and APIs with TypeScript, React, Node.js, Fastify, and serverless platforms for client projects across a range of industries", mut v)
+            v.li { v =>
+                v.text("Work on open-source tools and platforms including ")
+                v.a("https://github.com/autotelic/tackle") { v => v.text("Joggle") }
+                v.text(" for cross-file structural judgements and ")
+                v.a("https://github.com/autotelic/plumb") { v => v.text("Plumb") }
+                v.text(" for TypeScript lint rules")
+            }
+            bullet("Partner with clients on architecture, scoping, and delivery, and help their teams run the harnesses themselves", mut v)
+            bullet("Joined as a full stack developer in August 2024 and was promoted to staff engineer", mut v)
+        }
+    }
+
+    job(
+        "software-engineer-i-dooly",
+        "Software Engineer I, Dooly",
+        "https://www.dooly.ai/",
+        "Sep 2021 — Apr 2024 · Vancouver, BC",
+        [
+            "Shipped features for a React Single Page Application such as tools for creating high-quality sales notes, extracting unstructured data for use in structured systems, and presenting sales data to different stakeholders",
+            "Connected and enriched sales data to and from services such as Salesforce, Google, Outlook, Gong, Slack and OpenAI through our Ruby on Rails backend",
+            "Extended the Dooly experience to different interfaces with a Chrome Extension and an Electron app",
+            "Improved and automated internal processes with tools such as a CLI, Storybook, CircleCI",
+            "Worked collaboratively across teams, with departments and customers",
+        ],
+        mut v,
+    )
+
+    job(
+        "full-stack-developer-autotelic",
+        "Full Stack Developer, Autotelic",
+        "https://autotelic.com/",
+        "May 2020 — Sep 2021 · Vancouver, BC",
+        [
+            "Architected, built and maintained APIs on Node with Fastify and Web Workers using Cloudflare Workers",
+            "Managed the CI/CD of services through pipelines such as CircleCI, Github Actions, Jenkins and Google Cloud Run",
+            "Configured and deployed services with tools such as Terraform to platforms such as AWS, Openshift, Google Cloud Platform and Heroku",
+            "Built custom sites for ecommerce businesses",
+            "Worked with clients and product owners to scope solutions, manage project progress, and integrate tools",
+            "Maintained Open Source libraries and contributed to existing Open Source projects",
+        ],
+        mut v,
+    )
+
+    job(
+        "software-developer-contract-swerve-labs",
+        "Software Developer (Contract), Swerve Labs",
+        "http://swervelabs.ca/",
+        "Feb 2020 — Mar 2020 · Vancouver, BC",
+        [
+            "Built a React Native prototype application for the purpose of research and user acceptance testing",
+            "Integrated a third-party API into the Ruby on Rails Back-End",
+            "Deployed to TestFlight and to Heroku on AWS Route53",
+        ],
+        mut v,
+    )
+
+    job(
+        "application-support-team-lead-bench-accounting",
+        "Application Support Team Lead, Bench Accounting",
+        "https://www.bench.co/",
+        "Nov 2015 — Sep 2019 · Vancouver, BC",
+        [
+            "Created the Team",
+            "Developed, improved and automated the systems of providing support for our applications",
+            "Advocated to product managers for features and improvements surfaced by users and provide context for departments and integration partners",
+            "Set department goals, worked with my team to iterate on those goals, and reported on the efficacy of our department to provide value to the company",
+            "Worked with engineers to identify trends in the inflow of application support work and the root causes of issues to reduce the impact of those problems on our users",
+        ],
+        mut v,
+    )
+    meta("Technical Analyst", mut v)
+    v.blockquote { v =>
+        v.ul { v =>
+            bullet("Provided direct and second level support to the users of our applications and websites", mut v)
+            bullet("Updated documentation for users to self-resolve their issues and provide education for current users", mut v)
+            bullet("Took part in Hackathons, writing scripts in languages such as Python & SQL and designing applications as proofs of concept", mut v)
+            bullet("Rigorously diagnosed and documented issues in the logic and function of our applications written in a variety of languages, such as Scala & JavaScript", mut v)
+        }
+    }
+}
+
+priv fn selected_work(mut v: web.View<web.NoMsg>) {
+    v.h1 { v => v.id("selected-work"); v.text("Selected Work") }
+    work(
+        "joggle",
+        "Joggle",
+        "https://github.com/autotelic/tackle",
+        "2026 · TypeScript, AST, Oxlint, Effect",
+        "Cross-file structural judgements for a TypeScript codebase. Joggle indexes a monorepo into AST facts and asks a judgment model whether shapes match, so coding agents get a compass instead of proxy lint rules.",
+        mut v,
+    )
+    v.p { v =>
+        v.a("https://autotelic.com/blog/introducing-joggle/") { v => v.text("Read the Joggle post →") }
+    }
+    work(
+        "plumb",
+        "Plumb",
+        "https://github.com/autotelic/plumb",
+        "2025 · TypeScript, Oxlint",
+        "Opinionated Oxlint rules that keep TypeScript true, including plugins for generics and Effect.",
+        mut v,
+    )
+    work(
+        "autotelic-client-work",
+        "Autotelic client work",
+        "https://autotelic.com/#work",
+        "2024 — Present · TypeScript, React, Node.js, Fastify, Cloudflare Workers",
+        "Case studies from the platforms, APIs, and internal tools I’ve helped build at Autotelic.",
+        mut v,
+    )
+}
+
+priv fn skills(mut v: web.View<web.NoMsg>) {
+    v.h1 { v => v.id("skills"); v.text("Skills") }
+    skill_group(
+        "languages",
+        "Languages",
+        "TypeScript, JavaScript, Ruby, Elixir, SQL, HTML, CSS",
+        mut v,
+    )
+    skill_group(
+        "frameworks-libraries-environments",
+        "Frameworks, Libraries, Environments",
+        "Effect, Alchemy, React, React Native, Node.js, Fastify, Cloudflare Workers, Phoenix, Ecto, Rails, ActiveRecord, jQuery, Ajax, Axios, Webpack, Babel, EJS, Express, Storybook, Jest, Cypress, Bootstrap, Materialize, Rebass, Websockets, Expo, TestFlight",
+        mut v,
+    )
+    skill_group(
+        "databases--systems",
+        "Databases & Systems",
+        "PostgreSQL, Git, Docker, Cloudflare Workers, AWS, Google Cloud Platform, Heroku, Terraform, CircleCI, GitHub Actions, Jenkins, Google Cloud Run",
+        mut v,
+    )
+    skill_group(
+        "tools--apis",
+        "Tools & APIs",
+        "OpenAI, Salesforce, Google, Outlook, Gong, Slack, WorkOS, OpenMeter, Stripe, Twilio, JIRA, Splunk, BrowserStack, Spotify",
+        mut v,
+    )
+    skill_group(
+        "practices",
+        "Practices",
+        "Harness engineering, agentic coding, deterministic checks, developer tooling, architecture, technical scoping",
+        mut v,
+    )
+}
+
+priv fn education(mut v: web.View<web.NoMsg>) {
+    v.h1 { v => v.id("education"); v.text("Education") }
+    v.h2 { v =>
+        v.id("lighthouse-labs")
+        v.a("https://uvaro.com/") { v => v.text("Lighthouse Labs") }
+    }
+    meta("Oct 2019 — Jan 2020 · Full Stack Web Development", mut v)
+    v.blockquote { v =>
+        v.p { v =>
+            v.text("Diploma January 2020. Lighthouse Labs is now part of ")
+            v.a("https://uvaro.com/") { v => v.text("Uvaro") }
+            v.text(".")
+        }
+    }
+}
+
+priv fn earlier_projects(mut v: web.View<web.NoMsg>) {
+    v.h1 { v => v.id("earlier-projects"); v.text("Earlier Projects") }
+    project(
+        "hexen",
+        "Hexen",
+        "https://github.com/togmund/hexen",
+        "Jan 2019 · TypeScript, React, Elixir, Phoenix, Websockets, Rebass, PostgreSQL",
+        "Hexen is an online, multiplayer, deck-building, role-playing game where each tile on the map is powered by its own virtual machine.",
+        "/images/Hexen.png",
+        "Hexen Example",
+        mut v,
+    )
+    project(
+        "jungle",
+        "Jungle",
+        "https://github.com/togmund/jungle-rails",
+        "Dec 2019 · Ruby, Rails, ActiveRecord, Stripe, PostgreSQL",
+        "A mini e-commerce application built with Rails which processes payments through Stripe.",
+        "/images/Jungle.png",
+        "Jungle Example",
+        mut v,
+    )
+    project(
+        "interviewscheduler",
+        "InterviewScheduler",
+        "https://github.com/togmund/scheduler",
+        "Dec 2019 · JavaScript, ReactJS, Webpack, Babel, Axios, Storybook, Jest, Cypress, PostgreSQL",
+        "A Single Page React application that allows users to book and cancel interviews.",
+        "",
+        "",
+        mut v,
+    )
+    v.h2 { v => v.id("whattado"); v.a("https://github.com/togmund/whattado") { v => v.text("whattado") } }
+    meta("Nov 2019 · JavaScript, Express, Ajax, jQuery, Axios, PostgreSQL, Materialize, Heroku", mut v)
+    v.blockquote { v =>
+        v.p { v =>
+            v.text("Single Page App, a to-do list that smartly grabs the ")
+            v.em { v => v.text("best") }
+            v.text(" item from your to-do list for you to do today based on who you’re with and how much time you have.")
+        }
+    }
+    v.p { v =>
+        v.img("https://media.giphy.com/media/SVfWNGaC3LOu6PVIiN/giphy.gif", "whattado Example") { v => v.style_attr("width:270px;") }
+    }
+
+    project(
+        "tweeter",
+        "Tweeter",
+        "https://github.com/togmund/tweeter",
+        "Nov 2019 · JavaScript, jQuery, Node.JS, Express, CSS",
+        "Single Page App, a twitter clone, styled with custom CSS.",
+        "https://media.giphy.com/media/VgHfARAQqC0pMNWhhN/giphy.gif",
+        "Tweeter Example",
+        mut v,
+    )
+    project(
+        "tinyapp",
+        "TinyApp",
+        "https://github.com/togmund/tiny-app",
+        "Nov 2019 · JavaScript, EJS, Express, Node.JS, Bootstrap",
+        "A multi page site for shortening urls and sharing those shortened urls with friends.",
+        "https://media.giphy.com/media/ggcUNJqBOlU3bp8Jv5/giphy.gif",
+        "TinyApp Example",
+        mut v,
+    )
+    project(
+        "slack-mtgbot",
+        "Slack-MTGBot",
+        "https://github.com/MikeKlemarewski/slack-gamebot",
+        "Dec 2016 · Ruby, Slack",
+        "A Slack bot that manages the administration of a Magic: The Gathering league. It records wins and losses, ranks players by elo, then assigns and tracks ‘credits’ for each player which can be spent on new cards.",
+        "",
+        "",
+        mut v,
+    )
+    v.p { v =>
+        v.text("Forked from ")
+        v.a("https://github.com/dblock/slack-gamebot") { v => v.text("slack-gamebot") }
+        v.text(".")
+    }
+    v.h2 { v => v.id("teds-strange-squiggles"); v.text("Ted’s Strange Squiggles") }
+    meta("May 2020 · Elixir, Phoenix, LiveView, Websockets", mut v)
+    v.blockquote { v => v.p { v => v.text("An aquarium of squiggles. A sort of server-side animation delivered with Phoenix LiveView.") } }
+    v.p { v =>
+        v.img("/images/Screen%20Shot%202020-05-14%20at%205.37.53%20PM.png", "Squiggles Example") { v => v.style_attr("width:270px;") }
+    }
+}
+
+priv fn hobbies(mut v: web.View<web.NoMsg>) {
+    v.h1 { v => v.id("hobbies"); v.text("Hobbies") }
+    meta("Board Games, Birds, Books, Basketball, Bar Events (Trivia, Open Mic, Poetry Slams...), Being Outside with my Boston Terrier", mut v)
+}
+
+pub fn experience_section(mut v: web.View<web.NoMsg>) {
+    experience(mut v)
+    selected_work(mut v)
+    skills(mut v)
+    education(mut v)
+    earlier_projects(mut v)
+    hobbies(mut v)
+}

@@ -1,0 +1,229 @@
+namespace togmunt_site
+
+const SITE_TITLE: str = "Ted Ogmundson"
+const SITE_DESC: str = "I'm Ted. A staff engineer at Autotelic, where I build agent-ready codebases and the tooling that keeps coding agents honest. An aspiring birdwatcher, a person who likes to play with systems, and an avid problem-solver who still loves the deeply collaborative culture of tech."
+
+priv fn page_head(title: str, description: str) -> web.Head {
+    let h = web.Head.new(title)
+    h.viewport = "width=device-width, initial-scale=1"
+    h.description = description.clone()
+    h.theme_color = "#0a0a0a"
+    h.preload_font("/assets/fonts/inter-tight.woff2")
+    h.preload_font("/assets/fonts/jetbrains-mono.woff2")
+    h.stylesheet("/assets/css/design-f.css")
+    h.theme_init = true
+    h.view_transitions = false
+    h
+}
+
+/// The site's original theme script preferred `theme` in localStorage and the OS
+/// color scheme. blood-web's runtime uses `bw-theme` + `data-theme`; this shim keeps
+/// the old preference, updates the matching `html.light`/`html.dark` classes and
+/// theme-color meta, and labels the toggle icon the same way the Jekyll site did.
+priv fn draw_theme_sync(mut v: web.View<web.NoMsg>) {
+    let js = r#"<script>(function(){var r=document.documentElement,m=document.querySelector('meta[name="theme-color"]');function s(k){try{return localStorage.getItem(k)}catch(e){return null}}function sync(t){var l=t==='light';r.classList.toggle('light',l);r.classList.toggle('dark',!l);if(r.getAttribute('data-theme')!==t)r.setAttribute('data-theme',t);if(m)m.setAttribute('content',l?'#f9f5ed':'#0a0a0a');var b=document.querySelector('[data-bw-theme]');if(b)b.setAttribute('aria-label',l?'Switch to dark mode':'Switch to light mode')}var v=s('bw-theme')||s('theme');var t=(v==='light'||v==='dark')?v:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');sync(t);if(window.MutationObserver)new MutationObserver(function(){sync(r.getAttribute('data-theme')==='light'?'light':'dark')}).observe(r,{attributes:true,attributeFilter:['data-theme']});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){sync(r.getAttribute('data-theme')==='light'?'light':'dark')})})()</script>"#
+    v.raw_html(web.SafeHtml.raw_trusted(js))
+}
+
+priv fn draw_header(mut v: web.View<web.NoMsg>) {
+    v.header { v =>
+        v.class("f-nav")
+        v.div { v =>
+            v.class("f-nav-in")
+            v.a("/") { v =>
+                v.class("f-brand")
+                v.text("ted ogmundson")
+            }
+            v.nav { v =>
+                v.class("f-navlinks")
+                v.aria_label("Primary")
+                v.a("#experience") { v => v.class("f-navlink"); v.text("Experience") }
+                v.a("#selected-work") { v => v.class("f-navlink"); v.text("Work") }
+                v.a("#skills") { v => v.class("f-navlink"); v.text("Skills") }
+                v.a("#education") { v => v.class("f-navlink"); v.text("Education") }
+                v.a("https://autotelic.com/") { v => v.class("f-navcta"); v.text("autotelic.com →") }
+                v.button { v =>
+                    v.type_attr("button")
+                    v.class("f-themetoggle")
+                    v.client_theme_toggle()
+                    v.aria_label("Switch to light mode")
+                    v.span { v => v.class("f-icon-sun"); v.aria_hidden(); v.text("☀") }
+                    v.span { v => v.class("f-icon-moon"); v.aria_hidden(); v.text("☾") }
+                }
+            }
+        }
+    }
+}
+
+priv fn draw_hero(mut v: web.View<web.NoMsg>) {
+    v.section { v =>
+        v.class("f-section f-hero")
+        v.div { v =>
+            v.class("f-hero-lockup")
+            v.img("/images/headshot.webp", "Portrait of Ted Ogmundson") { v =>
+                v.class("f-portrait")
+                v.attr("width", "96")
+                v.attr("height", "96")
+            }
+            v.div { v =>
+                v.class("f-hero-copy")
+                v.p { v => v.class("f-kicker"); v.text("Staff engineer · Vancouver, BC") }
+                v.h1 { v =>
+                    v.class("f-h1")
+                    v.text("Ted Ogmundson")
+                    v.span { v => v.class("f-accent"); v.text(".") }
+                }
+            }
+        }
+        v.p { v => v.class("f-belief"); v.text(SITE_DESC) }
+        v.div { v =>
+            v.class("f-cta")
+            v.a("mailto:togmund@gmail.com") { v => v.class("f-arw"); v.text("Email me →") }
+            v.span { v => v.class("f-dotsep"); v.text("·") }
+            v.a("https://autotelic.com/") { v => v.class("f-arw f-dim"); v.text("Autotelic →") }
+            v.span { v => v.class("f-dotsep"); v.text("·") }
+            v.a("https://www.linkedin.com/in/togmund/") { v => v.class("f-arw f-dim"); v.text("LinkedIn →") }
+        }
+        v.p { v =>
+            v.class("f-metaline")
+            v.text("TypeScript · Effect · Alchemy · React · Node.js · Fastify · Cloudflare Workers")
+        }
+    }
+}
+
+priv fn draw_footer(mut v: web.View<web.NoMsg>) {
+    v.footer { v =>
+        v.class("f-ft")
+        v.id("contact")
+        v.a("mailto:togmund@gmail.com") { v => v.class("f-big"); v.text("Let's talk →") }
+        v.div { v =>
+            v.class("f-cols")
+            v.a("mailto:togmund@gmail.com") { v => v.text("togmund@gmail.com") }
+            v.a("https://www.linkedin.com/in/togmund/") { v =>
+                v.attr("target", "_blank")
+                v.attr("rel", "noopener")
+                v.text("linkedin.com/in/togmund")
+            }
+            v.a("https://github.com/togmund") { v =>
+                v.attr("target", "_blank")
+                v.attr("rel", "noopener")
+                v.text("github.com/togmund")
+            }
+            v.a("https://autotelic.com/") { v =>
+                v.attr("target", "_blank")
+                v.attr("rel", "noopener")
+                v.text("autotelic.com")
+            }
+        }
+        v.p { v => v.class("f-metaline"); v.text("Vancouver, BC · 604-600-6867") }
+    }
+}
+
+priv fn page_document(
+    title: str,
+    description: str,
+    body: (mut web.View<web.NoMsg>) -> (),
+) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    v.div { v =>
+        v.class("f-skin")
+        draw_theme_sync(mut v)
+        draw_header(mut v)
+        v.main_el { v =>
+            draw_hero(mut v)
+            v.div { v =>
+                v.class("f-section f-content")
+                body(mut v)
+            }
+        }
+        draw_footer(mut v)
+    }
+    let h = page_head(title, description)
+    let d = web.Document.from_view(move h, v)
+    d.html_class = "dark"
+    d
+}
+
+priv fn home_document() -> web.Document {
+    page_document(SITE_TITLE, SITE_DESC, { mut v => experience_and_rest(mut v) })
+}
+
+priv fn experience_and_rest(mut v: web.View<web.NoMsg>) {
+    experience_section(mut v)
+}
+
+priv fn lalh_document() -> web.Document {
+    page_document(
+        "Life after Lighthouse",
+        SITE_DESC,
+        { mut v =>
+            v.h1 { v => v.id("life-after-lighthouse"); v.text("Life after Lighthouse") }
+            v.ul { v =>
+                v.li { v => v.text("Post Boot-Camp Resume") }
+                v.li { v => v.text("Job Serach") }
+                v.li { v => v.text("Employer Friendly Github") }
+                v.li { v => v.text("Keep coding post-boot-camp") }
+                v.li { v => v.text("What Ifs") }
+                v.li { v =>
+                    v.h2 { v => v.id("speed-interviews-6-weeks"); v.text("Speed Interviews 6-weeks") }
+                }
+            }
+            v.p { v =>
+                v.text("Job Search! Where are the jobs? Career Search Hub BC Specific Roles LinkedIn")
+            }
+            v.p { v => v.text("Hackathons && Meetups && Order USB Business Cards") }
+            v.p { v => v.text("Tech Talent Day") }
+            v.ul { v =>
+                v.li { v => v.text("Feb 10th Roundhouse") }
+            }
+        },
+    )
+}
+
+priv fn tagline_document() -> web.Document {
+    page_document(
+        "Tagline",
+        SITE_DESC,
+        { mut v =>
+            v.h1 { v => v.id("tagline"); v.text("Tagline") }
+            v.p { v => v.text("Ted Ogmundson") }
+            v.p { v =>
+                v.text("Full Stack Web Developer who is enchanted by the way that tech can delight. An excellent communicator and problem-solver with four years of experience at a Vancouver startup working at the fulcrum of engineering, product and operations. Enthusiastic about discovery and playing with systems.")
+            }
+        },
+    )
+}
+
+priv fn build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let args = std.os.args()
+    let out_dir = if args.len() > 0u64 { args[0].clone() } else { "dist" }
+
+    let site = web_build.Site.new(out_dir)
+    site.origin = "https://togmund.github.io"
+    site.public_dir = "site/public"
+    site.runtime_file = "site/vendor/blood-dom.min.js"
+    site.emit_sitemap = false
+    site.emit_robots = false
+    site.emit_cf_headers = false
+    site.emit_manifest = false
+
+    site.add_page("/", home_document())
+    site.add_page("/lalh.html", lalh_document())
+    site.add_page("/tagline.html", tagline_document())
+
+    let rep = site.build()?
+    std.sys.Stdio.write_out(rep.format_table())?
+    true
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let ok = try { build()? } catch {
+            e => {
+                std.sys.Stdio.eprintln("site build failed: $e")
+                false
+            }
+        }
+        if ok { 0u8 } else { 1u8 }
+    }
+}
