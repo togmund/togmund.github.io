@@ -1,4 +1,4 @@
 Workspace {
-    members: ["site"]
+    members: ["site", "island"]
     toolchain: "0.0.26"
 }

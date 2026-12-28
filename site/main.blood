@@ -3,7 +3,13 @@ namespace togmunt_site
 const SITE_TITLE: str = "Ted Ogmundson"
 const SITE_DESC: str = "I'm Ted. A staff engineer at Autotelic, where I build agent-ready codebases and the tooling that keeps coding agents honest. An aspiring birdwatcher, a person who likes to play with systems, and an avid problem-solver who still loves the deeply collaborative culture of tech."
 
-priv fn page_head(title: str, description: str) -> web.Head {
+pub struct PageAssets {
+    hero_wasm: str
+    gpu_js: str
+    audio_js: str
+}
+
+priv fn page_head(title: str, description: str, assets: PageAssets) -> web.Head {
     let h = web.Head.new(title)
     h.viewport = "width=device-width, initial-scale=1"
     h.description = description.clone()
@@ -11,6 +17,8 @@ priv fn page_head(title: str, description: str) -> web.Head {
     h.preload_font("/assets/fonts/inter-tight.woff2")
     h.preload_font("/assets/fonts/jetbrains-mono.woff2")
     h.stylesheet("/assets/css/design-f.css")
+    h.module_script(assets.gpu_js)
+    h.module_script(assets.audio_js)
     h.theme_init = true
     h.view_transitions = false
     h
@@ -25,7 +33,7 @@ priv fn draw_theme_sync(mut v: web.View<web.NoMsg>) {
     v.raw_html(web.SafeHtml.raw_trusted(js))
 }
 
-priv fn draw_header(mut v: web.View<web.NoMsg>) {
+priv fn draw_header(wasm_url: str, mut v: web.View<web.NoMsg>) {
     v.header { v =>
         v.class("f-nav")
         v.div { v =>
@@ -42,51 +50,47 @@ priv fn draw_header(mut v: web.View<web.NoMsg>) {
                 v.a("#skills") { v => v.class("f-navlink"); v.text("Skills") }
                 v.a("#education") { v => v.class("f-navlink"); v.text("Education") }
                 v.a("https://autotelic.com/") { v => v.class("f-navcta"); v.text("autotelic.com →") }
-                v.button { v =>
-                    v.type_attr("button")
-                    v.class("f-themetoggle")
-                    v.client_theme_toggle()
-                    v.aria_label("Switch to light mode")
-                    v.text("☀")
+                v.div { v =>
+                    v.class("f-navactions")
+                    v.island_of<web.NoMsg, island.SoundState, island.SoundMsg>(
+                        web.IslandSpec {
+                            name: "sound"
+                            src: wasm_url.clone()
+                            trigger: .Load
+                            entry: "sound"
+                            resume: true
+                        },
+                        island.sound_new,
+                        island.sound_draw,
+                    )
+                    v.button { v =>
+                        v.type_attr("button")
+                        v.class("f-themetoggle")
+                        v.client_theme_toggle()
+                        v.aria_label("Switch to light mode")
+                        v.text("☀")
+                    }
                 }
             }
         }
     }
 }
 
-priv fn draw_hero(mut v: web.View<web.NoMsg>) {
+priv fn draw_hero_island(wasm_url: str, mut v: web.View<web.NoMsg>) {
     v.section { v =>
+        v.id("hero")
         v.class("f-section f-hero")
-        v.div { v =>
-            v.class("f-hero-lockup")
-            v.img("/images/headshot.webp", "Portrait of Ted Ogmundson") { v =>
-                v.class("f-portrait")
-                v.attr("width", "96")
-                v.attr("height", "96")
-            }
-            v.div { v =>
-                v.class("f-hero-copy")
-                v.p { v => v.class("f-kicker"); v.text("Staff engineer · Vancouver, BC") }
-                v.h1 { v =>
-                    v.class("f-h1")
-                    v.text("Ted Ogmundson")
-                    v.span { v => v.class("f-accent"); v.text(".") }
-                }
-            }
-        }
-        v.p { v => v.class("f-belief"); v.text(SITE_DESC) }
-        v.div { v =>
-            v.class("f-cta")
-            v.a("mailto:togmund@gmail.com") { v => v.class("f-arw"); v.text("Email me →") }
-            v.span { v => v.class("f-dotsep"); v.text("·") }
-            v.a("https://autotelic.com/") { v => v.class("f-arw f-dim"); v.text("Autotelic →") }
-            v.span { v => v.class("f-dotsep"); v.text("·") }
-            v.a("https://www.linkedin.com/in/togmund/") { v => v.class("f-arw f-dim"); v.text("LinkedIn →") }
-        }
-        v.p { v =>
-            v.class("f-metaline")
-            v.text("TypeScript · Effect · Alchemy · React · Node.js · Fastify · Cloudflare Workers")
-        }
+        v.island_of<web.NoMsg, island.HeroState, island.HeroMsg>(
+            web.IslandSpec {
+                name: "hero"
+                src: wasm_url.clone()
+                trigger: .Load
+                entry: "hero"
+                resume: true
+            },
+            island.hero_new,
+            island.hero_draw,
+        )
     }
 }
 
@@ -121,15 +125,16 @@ priv fn draw_footer(mut v: web.View<web.NoMsg>) {
 priv fn page_document(
     title: str,
     description: str,
+    assets: PageAssets,
     body: (mut web.View<web.NoMsg>) -> (),
 ) -> web.Document {
     let v = web.View.new<web.NoMsg>()
     v.div { v =>
         v.class("f-skin")
         draw_theme_sync(mut v)
-        draw_header(mut v)
+        draw_header(assets.hero_wasm.clone(), mut v)
         v.main_el { v =>
-            draw_hero(mut v)
+            draw_hero_island(assets.hero_wasm.clone(), mut v)
             v.div { v =>
                 v.class("f-section f-content")
                 body(mut v)
@@ -137,24 +142,25 @@ priv fn page_document(
         }
         draw_footer(mut v)
     }
-    let h = page_head(title, description)
+    let h = page_head(title, description, assets)
     let d = web.Document.from_view(move h, v)
     d.html_class = "dark"
     d
 }
 
-priv fn home_document() -> web.Document {
-    page_document(SITE_TITLE, SITE_DESC, { mut v => experience_and_rest(mut v) })
+priv fn home_document(assets: PageAssets) -> web.Document {
+    page_document(SITE_TITLE, SITE_DESC, assets, { mut v => experience_and_rest(mut v) })
 }
 
 priv fn experience_and_rest(mut v: web.View<web.NoMsg>) {
     experience_section(mut v)
 }
 
-priv fn lalh_document() -> web.Document {
+priv fn lalh_document(assets: PageAssets) -> web.Document {
     page_document(
         "Life after Lighthouse",
         SITE_DESC,
+        assets,
         { mut v =>
             v.h1 { v => v.id("life-after-lighthouse"); v.text("Life after Lighthouse") }
             v.ul { v =>
@@ -179,10 +185,11 @@ priv fn lalh_document() -> web.Document {
     )
 }
 
-priv fn tagline_document() -> web.Document {
+priv fn tagline_document(assets: PageAssets) -> web.Document {
     page_document(
         "Tagline",
         SITE_DESC,
+        assets,
         { mut v =>
             v.h1 { v => v.id("tagline"); v.text("Tagline") }
             v.p { v => v.text("Ted Ogmundson") }
@@ -206,9 +213,18 @@ priv fn build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fails {
     site.emit_cf_headers = false
     site.emit_manifest = false
 
-    site.add_page("/", home_document())
-    site.add_page("/lalh.html", lalh_document())
-    site.add_page("/tagline.html", tagline_document())
+    let hero_wasm = site.add_asset("hero.wasm", "target/hero.wasm")?
+    let gpu_js = site.add_asset("blood-gpu.js", "site/vendor/blood-gpu.min.js")?
+    let audio_js = site.add_asset("blood-audio.js", "site/vendor/blood-audio.min.js")?
+    let assets = PageAssets {
+        hero_wasm: hero_wasm,
+        gpu_js: gpu_js,
+        audio_js: audio_js,
+    }
+
+    site.add_page("/", home_document(assets))
+    site.add_page("/lalh.html", lalh_document(assets))
+    site.add_page("/tagline.html", tagline_document(assets))
 
     let rep = site.build()?
     std.sys.Stdio.write_out(rep.format_table())?

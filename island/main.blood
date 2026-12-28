@@ -1,0 +1,170 @@
+/// Shared wasm32 island entrypoint for the hero ink field and sound toggle.
+namespace island
+
+pub enum Slot {
+    Hero(web.IslandHost<HeroState, HeroMsg>)
+    Sound(web.IslandHost<SoundState, SoundMsg>)
+}
+
+priv fn open_slot(entry: str, init: str) -> Slot {
+    if entry == "sound" {
+        Slot.Sound(web.IslandHost.new<SoundState, SoundMsg>(sound_new(init)))
+    } else {
+        Slot.Hero(web.IslandHost.new<HeroState, HeroMsg>(hero_new(init)))
+    }
+}
+
+priv fn slot_mount(move slot: Slot, mut out: [u8]) -> (Slot, u32) {
+    match slot {
+        .Hero(h) => {
+            let n = h.mount_with(hero_init, hero_draw, mut out)
+            (Slot.Hero(move h), n)
+        }
+        .Sound(h) => {
+            let n = h.mount_with(sound_init, sound_draw, mut out)
+            (Slot.Sound(move h), n)
+        }
+    }
+}
+
+priv fn slot_resume(move slot: Slot, mut out: [u8]) -> (Slot, u32) {
+    match slot {
+        .Hero(h) => {
+            let n = h.resume_with(hero_init, hero_draw, mut out)
+            (Slot.Hero(move h), n)
+        }
+        .Sound(h) => {
+            let n = h.resume_with(sound_init, sound_draw, mut out)
+            (Slot.Sound(move h), n)
+        }
+    }
+}
+
+priv fn slot_event(move slot: Slot, slot_idx: u32, val: str, mut out: [u8]) -> (Slot, u32) {
+    match slot {
+        .Hero(h) => {
+            let n = h.dispatch(slot_idx, val, hero_on, hero_draw, mut out)
+            (Slot.Hero(move h), n)
+        }
+        .Sound(h) => {
+            let n = h.dispatch(slot_idx, val, sound_on, sound_draw, mut out)
+            (Slot.Sound(move h), n)
+        }
+    }
+}
+
+priv fn slot_notify(move slot: Slot, kind: u32, req_id: u32, data: str, mut out: [u8]) -> (Slot, u32) {
+    match slot {
+        .Hero(h) => {
+            h.cmds.clear()
+            let dirty = hero_notify(mut h.state, kind, req_id, data, mut h.cmds)
+            let n = if dirty {
+                let v = h.begin_view()
+                hero_draw(h.state, mut v)
+                h.commit(move v, mut out)
+            } else {
+                h.emit_cmds_only(mut out)
+            }
+            (Slot.Hero(move h), n)
+        }
+        .Sound(h) => {
+            h.cmds.clear()
+            let dirty = sound_notify(mut h.state, kind, req_id, data, mut h.cmds)
+            let n = if dirty {
+                let v = h.begin_view()
+                sound_draw(h.state, mut v)
+                h.commit(move v, mut out)
+            } else {
+                h.emit_cmds_only(mut out)
+            }
+            (Slot.Sound(move h), n)
+        }
+    }
+}
+
+priv fn slot_flush(move slot: Slot, mut out: [u8]) -> (Slot, u32) {
+    match slot {
+        .Hero(h) => {
+            let n = h.flush(mut out)
+            (Slot.Hero(move h), n)
+        }
+        .Sound(h) => {
+            let n = h.flush(mut out)
+            (Slot.Sound(move h), n)
+        }
+    }
+}
+
+@export("bw_open_entry")
+pub fn bw_open_entry(entry_bytes: [u8], state_bytes: [u8]) -> u64 {
+    let entry = std.text.from_utf8_lossy(entry_bytes)
+    let init = std.text.from_utf8_lossy(state_bytes)
+    std.hot.box_new<Slot>(open_slot(entry, init))
+}
+
+@export("bw_close")
+pub fn bw_close(handle: u64) -> u32 {
+    if std.hot.try_box_drop<Slot>(handle) { 1u32 } else { 0u32 }
+}
+
+@export("bw_mount")
+pub fn bw_mount(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(slot) = std.hot.try_box_take<Slot>(handle) else { return 0u32 }
+    let (next, n) = slot_mount(move slot, mut out)
+    let _ = std.hot.try_box_put<Slot>(handle, move next)
+    n
+}
+
+@export("bw_resume")
+pub fn bw_resume(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(slot) = std.hot.try_box_take<Slot>(handle) else { return 0u32 }
+    let (next, n) = slot_resume(move slot, mut out)
+    let _ = std.hot.try_box_put<Slot>(handle, move next)
+    n
+}
+
+@export("bw_event")
+pub fn bw_event(handle: u64, slot_idx: u32, payload: [u8], mut out: [u8]) -> u32 {
+    let .Some(slot) = std.hot.try_box_take<Slot>(handle) else { return 0u32 }
+    let val = std.text.from_utf8_lossy(payload)
+    let (next, n) = slot_event(move slot, slot_idx, val, mut out)
+    let _ = std.hot.try_box_put<Slot>(handle, move next)
+    n
+}
+
+@export("bw_notify")
+pub fn bw_notify(handle: u64, kind: u32, req_id: u32, payload: [u8], mut out: [u8]) -> u32 {
+    let .Some(slot) = std.hot.try_box_take<Slot>(handle) else { return 0u32 }
+    let data = std.text.from_utf8_lossy(payload)
+    let (next, n) = slot_notify(move slot, kind, req_id, data, mut out)
+    let _ = std.hot.try_box_put<Slot>(handle, move next)
+    n
+}
+
+@export("bw_flush")
+pub fn bw_flush(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(slot) = std.hot.try_box_take<Slot>(handle) else { return 0u32 }
+    let (next, n) = slot_flush(move slot, mut out)
+    let _ = std.hot.try_box_put<Slot>(handle, move next)
+    n
+}
+
+priv fn root_smoke(entry: str, slot_idx: u32, mut scratch: [u8]) {
+    let slot = open_slot(entry, "")
+    let (slot, _) = slot_mount(move slot, mut scratch)
+    let (slot, _) = slot_resume(move slot, mut scratch)
+    let (slot, _) = slot_event(move slot, slot_idx, "", mut scratch)
+    let (slot, _) = slot_notify(move slot, 0u32, 0u32, "", mut scratch)
+    let (slot, _) = slot_flush(slot, mut scratch)
+    let _ = slot
+}
+
+@export("bw_root")
+pub fn root(flag: u32) -> u32 {
+    if flag == 0x4257_4f50u32 {
+        let scratch: [u8; 1024] = [0u8; 1024]
+        root_smoke("hero", 0u32, mut scratch)
+        root_smoke("sound", 0u32, mut scratch)
+    }
+    0x4257_4f50u32
+}

@@ -45,6 +45,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/blood-cache" "$RUNNER_TEMP/blood-db"
           {
             echo "BLOOD_CC=$(command -v clang)"
+            echo "BLOOD_WASM_LD=$(command -v wasm-ld)"
             echo "BLOOD_CACHE_DIR=$RUNNER_TEMP/blood-cache"
             echo "BLOOD_DB=$RUNNER_TEMP/blood-db"
           } >> "$GITHUB_ENV"
@@ -55,6 +56,8 @@ jobs:
           set -euo pipefail
           blood check --all-errors
           blood lint
+          mkdir -p target
+          blood build island.root -o target/hero.wasm --emit cdylib --target wasm32-unknown-unknown --opt z
           blood build togmunt_site.main -o "$RUNNER_TEMP/site-build"
           "$RUNNER_TEMP/site-build" dist
           test -f dist/index.html
@@ -63,6 +66,7 @@ jobs:
           test -f dist/assets/css/design-f.css
           test -f "dist/Ted's Resume.pdf"
           test -f "dist/Resume Format.html"
+          compgen -G "dist/assets/hero.*.wasm" >/dev/null
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

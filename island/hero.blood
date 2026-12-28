@@ -1,0 +1,352 @@
+/// Hero ink field: a WebGL2 shader driven by a Blood wasm32 island.
+namespace island
+
+const HERO_REQ_RESIZE: u32 = 1u32
+const HERO_REQ_VISIBLE: u32 = 2u32
+const HERO_REQ_MEDIA: u32 = 3u32
+const HERO_REQ_RAF: u32 = 10u32
+
+const HERO_DESC: str = "I'm Ted. A staff engineer at Autotelic, where I build agent-ready codebases and the tooling that keeps coding agents honest. An aspiring birdwatcher, a person who likes to play with systems, and an avid problem-solver who still loves the deeply collaborative culture of tech."
+
+@derive(Copy, Eq, Show)
+pub enum HeroMsg {
+    Hover
+    Down
+    Leave
+}
+
+pub struct HeroState {
+    pub w: f32
+    pub h: f32
+    pub dpr: f32
+    pub time: f32
+    pub stir: f32
+    pub px: f32
+    pub py: f32
+    pub tx: f32
+    pub ty: f32
+    pub has_ptr: bool
+    pub visible: bool
+    pub reduced: bool
+    pub raf_on: bool
+    pub gpu_init: bool
+    pub pulse_x: [f32; 4]
+    pub pulse_y: [f32; 4]
+    pub pulse_at: [f32; 4]
+    pub pulse_amp: [f32; 4]
+    pub pulse_cursor: u32
+}
+
+pub fn hero_new(_init: str) -> HeroState {
+    HeroState {
+        w: 980.0,
+        h: 360.0,
+        dpr: 1.0,
+        time: 12.0,
+        stir: 0.0,
+        px: 0.5,
+        py: 0.5,
+        tx: 0.5,
+        ty: 0.5,
+        has_ptr: false,
+        visible: true,
+        reduced: true,
+        raf_on: false,
+        gpu_init: false,
+        pulse_x: [0.0f32; 4],
+        pulse_y: [0.0f32; 4],
+        pulse_at: [-99.0f32; 4],
+        pulse_amp: [0.0f32; 4],
+        pulse_cursor: 0u32,
+    }
+}
+
+pub fn hero_init(mut s: HeroState, mut cmds: web.Cmds<HeroMsg>) {
+    cmds.observe_resize(HERO_REQ_RESIZE, "#bw-hero-field")
+    cmds.observe_visible(HERO_REQ_VISIBLE, "#hero")
+    cmds.match_media(HERO_REQ_MEDIA, "(prefers-reduced-motion: reduce)")
+    hero_paint(mut s, mut cmds)
+    hero_wake(mut s, mut cmds)
+}
+
+priv fn hero_wake(mut s: HeroState, mut cmds: web.Cmds<HeroMsg>) {
+    if s.visible && !s.reduced && !s.raf_on {
+        cmds.raf(HERO_REQ_RAF)
+        s.raf_on = true
+    }
+}
+
+priv fn hero_pointer(s: HeroState, val: str) -> (f32, f32) {
+    let pe = web.PointerEvent.parse(val)
+    let w = std.f32.max(1.0, pe.width.to_f32())
+    let h = std.f32.max(1.0, pe.height.to_f32())
+    let nx = std.f32.clamp(pe.x.to_f32() / w, 0.0, 1.0)
+    let ny = std.f32.clamp(pe.y.to_f32() / h, 0.0, 1.0)
+    (nx, ny)
+}
+
+pub fn hero_on(mut s: HeroState, move msg: HeroMsg, ev: web.Event, mut cmds: web.Cmds<HeroMsg>) -> bool {
+    match msg {
+        .Hover => {
+            if !s.reduced {
+                let (nx, ny) = hero_pointer(s, ev.value)
+                let dx = nx - s.tx
+                let dy = ny - s.ty
+                let d = std.f32.hypot(dx, dy)
+                s.tx = nx
+                s.ty = ny
+                s.has_ptr = true
+                s.stir = std.f32.min(1.0, s.stir + d * 4.5)
+                hero_wake(mut s, mut cmds)
+            }
+        }
+        .Down => {
+            if !s.reduced {
+                let (nx, ny) = hero_pointer(s, ev.value)
+                s.tx = nx
+                s.ty = ny
+                s.has_ptr = true
+                let c = s.pulse_cursor.to_u64()
+                s.pulse_x[c] = nx
+                s.pulse_y[c] = ny
+                s.pulse_at[c] = s.time
+                s.pulse_amp[c] = 1.0
+                s.pulse_cursor = (s.pulse_cursor + 1u32) % 4u32
+                s.stir = 1.0
+                hero_wake(mut s, mut cmds)
+            }
+        }
+        .Leave => {
+            s.has_ptr = false
+        }
+    }
+    false
+}
+
+pub fn hero_notify(
+    mut s: HeroState,
+    kind: u32,
+    req_id: u32,
+    payload: str,
+    mut cmds: web.Cmds<HeroMsg>,
+) -> bool {
+    if kind == web.HOST_RAF.to_u32() {
+        s.raf_on = false
+        let fe = web.FrameEvent.parse(payload)
+        let dt = std.f32.min(0.05, std.f32.max(0.0, fe.dt_ms.to_f32()) / 1000.0)
+        if s.visible && !s.reduced {
+            s.time += dt
+            let k = 1.0 - std.f32.exp(-dt * 11.0)
+            s.px += (s.tx - s.px) * k
+            s.py += (s.ty - s.py) * k
+            s.stir *= std.f32.exp(-dt * 1.8)
+            hero_paint(mut s, mut cmds)
+        }
+        hero_wake(mut s, mut cmds)
+        return false
+    }
+    if kind == web.HOST_GPU_CONTEXT_LOST.to_u32() {
+        let lost = payload.trim() == "1"
+        if lost {
+            s.gpu_init = false
+        } else if s.visible {
+            hero_paint(mut s, mut cmds)
+            hero_wake(mut s, mut cmds)
+        }
+        return false
+    }
+    if kind == web.HOST_RESIZE.to_u32() {
+        let r = web.ResizeEvent.parse(payload)
+        let nw = std.f32.max(100.0, r.width.to_f32())
+        let nh = std.f32.max(80.0, r.height.to_f32())
+        let raw = r.dpr.to_f32()
+        s.w = nw
+        s.h = nh
+        s.dpr = std.f32.min(2.0, if raw > 0.0 { raw } else { 1.0 })
+        if s.visible {
+            hero_paint(mut s, mut cmds)
+            hero_wake(mut s, mut cmds)
+        }
+        return false
+    }
+    if kind == web.HOST_VISIBLE.to_u32() {
+        let v = web.VisibleEvent.parse(payload)
+        s.visible = v.visible
+        if s.visible {
+            hero_paint(mut s, mut cmds)
+            hero_wake(mut s, mut cmds)
+        }
+        return false
+    }
+    if kind == web.HOST_MEDIA.to_u32() {
+        let reduced = payload.trim() == "1"
+        s.reduced = reduced
+        if reduced {
+            s.time = 12.0
+            s.stir = 0.0
+            s.has_ptr = false
+            s.px = 0.5
+            s.py = 0.5
+            s.tx = 0.5
+            s.ty = 0.5
+            hero_paint(mut s, mut cmds)
+        } else {
+            hero_wake(mut s, mut cmds)
+        }
+        return false
+    }
+    false
+}
+
+priv fn hero_paint(mut s: HeroState, mut cmds: web.Cmds<HeroMsg>) {
+    let g = web.GpuBuf.new()
+    hero_draw_gpu(mut s, mut g)
+    let gb = g.to_vec()
+    cmds.gpu_bytes("#bw-hero-field", gb.view_of())
+}
+
+priv fn hero_draw_gpu(mut s: HeroState, mut g: web.GpuBuf) {
+    let raw_dpr = std.f32.max(1.0, s.dpr)
+    let budget = std.f32.sqrt(900000.0 / std.f32.max(1.0, s.w * s.h))
+    let scale = std.f32.min(raw_dpr, budget)
+    g.resize(s.w, s.h, scale)
+    if !s.gpu_init {
+        g.create_frag_program(1u32, hero_frag_glsl())
+        s.gpu_init = true
+    }
+    let cw = std.f32.max(1.0, std.f32.round(s.w * scale))
+    let ch = std.f32.max(1.0, std.f32.round(s.h * scale))
+    let pu: [f32; 16] = [0.0f32; 16]
+    for i in 0..4u64 {
+        let at = s.pulse_at[i]
+        let age = if at < 0.0 { -1.0 } else { s.time - at }
+        let active = age >= 0.0 && age < 2.4
+        let o = i * 4u64
+        pu[o] = s.pulse_x[i]
+        pu[o + 1u64] = s.pulse_y[i]
+        pu[o + 2u64] = if active { age } else { -1.0 }
+        pu[o + 3u64] = if active { s.pulse_amp[i] } else { 0.0 }
+    }
+    g.use_program(1u32)
+    g.uniform_2f("uRes", cw, ch)
+    g.uniform_1f("uTime", s.time)
+    g.uniform_1f("uStir", if s.reduced { 0.0 } else { s.stir })
+    g.uniform_2f("uPtr", if s.has_ptr { s.px } else { -1.0 }, if s.has_ptr { s.py } else { -1.0 })
+    g.uniform_1f("uHasPtr", if s.has_ptr && !s.reduced { 1.0 } else { 0.0 })
+    g.uniform_4fv("uPulses[0]", pu)
+    g.draw_fullscreen()
+}
+
+pub fn hero_draw(s: HeroState, mut v: web.View<HeroMsg>) {
+    v.div { v =>
+        v.class("f-hero-inner")
+        v.on_pointer_move(.Hover)
+        v.on_pointer_down(.Down)
+        v.on_pointer_leave(.Leave)
+        v.canvas { v =>
+            v.id("bw-hero-field")
+            v.class("f-hero-field")
+            v.aria_hidden()
+        }
+        v.div { v =>
+            v.class("f-hero-lockup")
+            v.img("/images/headshot.webp", "Portrait of Ted Ogmundson") { v =>
+                v.class("f-portrait")
+                v.attr("width", "96")
+                v.attr("height", "96")
+            }
+            v.div { v =>
+                v.class("f-hero-copy")
+                v.p { v => v.class("f-kicker"); v.text("Staff engineer · Vancouver, BC") }
+                v.h1 { v =>
+                    v.class("f-h1")
+                    v.text("Ted Ogmundson")
+                    v.span { v => v.class("f-accent"); v.text(".") }
+                }
+            }
+        }
+        v.p { v => v.class("f-belief"); v.text(HERO_DESC) }
+        v.div { v =>
+            v.class("f-cta")
+            v.a("mailto:togmund@gmail.com") { v => v.class("f-arw"); v.text("Email me →") }
+            v.span { v => v.class("f-dotsep"); v.text("·") }
+            v.a("https://autotelic.com/") { v => v.class("f-arw f-dim"); v.text("Autotelic →") }
+            v.span { v => v.class("f-dotsep"); v.text("·") }
+            v.a("https://www.linkedin.com/in/togmund/") { v => v.class("f-arw f-dim"); v.text("LinkedIn →") }
+        }
+        v.p { v =>
+            v.class("f-metaline")
+            v.text("TypeScript · Effect · Alchemy · React · Node.js · Fastify · Cloudflare Workers")
+        }
+    }
+}
+
+priv fn hero_frag_glsl() -> str {
+    let b = std.bytes.Bytes.with_capacity(5200u64)
+    b.push_str("#version 300 es\n")
+    b.push_str("precision highp float;\n")
+    b.push_str("in vec2 v_uv;\n")
+    b.push_str("uniform vec2 uRes;\n")
+    b.push_str("uniform vec2 uPtr;\n")
+    b.push_str("uniform float uTime;\n")
+    b.push_str("uniform float uStir;\n")
+    b.push_str("uniform float uHasPtr;\n")
+    b.push_str("uniform vec4 uPulses[4];\n")
+    b.push_str("out vec4 o;\n")
+    b.push_str("float hash(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }\n")
+    b.push_str("float noise(vec2 p) {\n")
+    b.push_str("  vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);\n")
+    b.push_str("  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);\n")
+    b.push_str("}\n")
+    b.push_str("float fbm(vec2 p) {\n")
+    b.push_str("  float a = 0.5; float s = 0.0;\n")
+    b.push_str("  for (int i = 0; i < 4; i++) { s += a * noise(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; }\n")
+    b.push_str("  return s;\n")
+    b.push_str("}\n")
+    b.push_str("void main() {\n")
+    b.push_str("  float aspect = uRes.x / max(uRes.y, 1.0);\n")
+    b.push_str("  vec2 sp = vec2(gl_FragCoord.x / uRes.x, 1.0 - gl_FragCoord.y / uRes.y);\n")
+    b.push_str("  vec2 p = vec2((sp.x - 0.5) * aspect, sp.y - 0.5);\n")
+    b.push_str("  float t = uTime;\n")
+    b.push_str("  vec2 ptr = vec2((uPtr.x - 0.5) * aspect, uPtr.y - 0.5);\n")
+    b.push_str("  vec2 dp = p - ptr;\n")
+    b.push_str("  float nearPtr = uHasPtr > 0.5 ? exp(-dot(dp, dp) * 4.5) : 0.0;\n")
+    b.push_str("  vec2 q = p * vec2(1.35, 1.9);\n")
+    b.push_str("  vec2 warp = vec2(noise(q * 1.25 + vec2(0.0, t * 0.055)), noise(q * 1.25 + vec2(4.2, -t * 0.045))) - 0.5;\n")
+    b.push_str("  vec2 qp = q + warp * 0.95 + dp * vec2(1.15, -1.15) * nearPtr * (0.35 + 0.55 * uStir);\n")
+    b.push_str("  float f = fbm(qp + vec2(t * 0.03, -t * 0.02));\n")
+    b.push_str("  vec2 w2 = vec2(fbm(qp + vec2(1.7, 9.2) + t * 0.02), fbm(qp + vec2(8.3, 2.8) - t * 0.018));\n")
+    b.push_str("  float g = fbm(qp * 1.65 + w2 * 1.8);\n")
+    b.push_str("  float smoke = smoothstep(0.3, 0.84, g);\n")
+    b.push_str("  float lv = g * 5.0 + t * 0.018;\n")
+    b.push_str("  float fracv = abs(fract(lv) - 0.5);\n")
+    b.push_str("  float lw = max(fwidth(lv) * 1.25, 0.012);\n")
+    b.push_str("  float line = (1.0 - smoothstep(0.0, lw, fracv)) * (0.18 + 0.82 * smoothstep(0.22, 0.74, f));\n")
+    b.push_str("  float glow = nearPtr * (0.35 + 0.55 * uStir);\n")
+    b.push_str("  float rings = 0.0;\n")
+    b.push_str("  for (int i = 0; i < 4; i++) {\n")
+    b.push_str("    float age = uPulses[i].z;\n")
+    b.push_str("    if (age >= 0.0 && age < 2.4) {\n")
+    b.push_str("      vec2 c = vec2((uPulses[i].x - 0.5) * aspect, uPulses[i].y - 0.5);\n")
+    b.push_str("      float d = length(p - c);\n")
+    b.push_str("      float k = age / 2.4;\n")
+    b.push_str("      float radius = 0.62 * (1.0 - pow(1.0 - k, 2.2));\n")
+    b.push_str("      float wv = 0.016 + 0.055 * k;\n")
+    b.push_str("      float e = (d - radius) / wv;\n")
+    b.push_str("      rings += exp(-e * e) * pow(1.0 - k, 1.6) * uPulses[i].w;\n")
+    b.push_str("      rings += exp(-d * d / (0.02 + 0.12 * k)) * exp(-k * 5.0) * 0.65 * uPulses[i].w;\n")
+    b.push_str("    }\n")
+    b.push_str("  }\n")
+    b.push_str("  float density = clamp(smoke * 0.55 + line * 0.62 + glow * 0.42 + rings * 0.95, 0.0, 1.35);\n")
+    b.push_str("  float edge = smoothstep(0.0, 0.12, sp.x) * smoothstep(1.0, 0.88, sp.x) * smoothstep(0.0, 0.16, sp.y) * smoothstep(1.0, 0.8, sp.y);\n")
+    b.push_str("  edge = pow(edge, 0.7);\n")
+    b.push_str("  vec3 deep = vec3(0.03, 0.3, 0.23);\n")
+    b.push_str("  vec3 emerald = vec3(0.2, 0.82, 0.58);\n")
+    b.push_str("  vec3 pale = vec3(0.62, 0.95, 0.82);\n")
+    b.push_str("  vec3 col = mix(deep, emerald, smoothstep(0.0, 0.75, smoke + rings * 0.5));\n")
+    b.push_str("  col = mix(col, pale, clamp(line * 0.72 + glow * 0.55 + rings * 0.65, 0.0, 1.0));\n")
+    b.push_str("  float alpha = clamp(density * edge, 0.0, 0.92);\n")
+    b.push_str("  o = vec4(col * alpha, alpha);\n")
+    b.push_str("}\n")
+    std.text.from_utf8_lossy(b.view_of())
+}

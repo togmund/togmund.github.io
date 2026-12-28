@@ -4,6 +4,10 @@ Package {
     entry: "togmund_site.main"
     deps: [
         Dep {
+            name: "island"
+            caps: []
+        }
+        Dep {
             name: "web"
             source: .Git {
                 url: "https://github.com/anomalyco/blood-web.git"

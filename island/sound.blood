@@ -1,0 +1,223 @@
+/// Procedural sound island: a persisted sound toggle, a quiet additive pad loop, and
+/// soft UI ticks. Samples are synthesized in Blood at island init; Web Audio only plays PCM.
+namespace island
+
+const SND_REQ_PREF: u32 = 70u32
+const SND_REQ_PTR: u32 = 71u32
+
+const SND_TICK: u32 = 201u32
+const SND_CHIME: u32 = 202u32
+const SND_PAD: u32 = 204u32
+
+const SND_VOICE_PAD: u32 = 4242u32
+const SND_VOICE_TICK: u32 = 4243u32
+const SND_VOICE_CHIME: u32 = 4244u32
+
+const SND_SR: f32 = 48000.0
+const SND_TAU: f32 = 6.28318530718
+const SND_PREF_KEY: str = "togmund:sound"
+
+@derive(Copy, Eq, Show)
+pub enum SoundMsg {
+    Toggle
+}
+
+@derive(Copy)
+pub struct SoundState {
+    pub on: bool
+    pub pad_started: bool
+    pub loaded: bool
+    pub ticks: u32
+}
+
+pub fn sound_new(_init: str) -> SoundState {
+    SoundState { on: false, pad_started: false, loaded: false, ticks: 0u32 }
+}
+
+pub fn sound_init(mut s: SoundState, mut cmds: web.Cmds<SoundMsg>) {
+    let a = web.AudioBuf.new()
+    a.set_master_gain(0.85)
+    snd_load_id(mut a, SND_TICK, snd_make_tick())
+    snd_load_id(mut a, SND_CHIME, snd_make_chime())
+    snd_load_id(mut a, SND_PAD, snd_make_pad())
+    let ab = a.to_vec()
+    cmds.audio_bytes(ab.view_of())
+    s.loaded = true
+    cmds.storage_get(SND_REQ_PREF, SND_PREF_KEY)
+    cmds.subscribe(SND_REQ_PTR, "pointerdown")
+}
+
+pub fn sound_on(mut s: SoundState, move msg: SoundMsg, _ev: web.Event, mut cmds: web.Cmds<SoundMsg>) -> bool {
+    match msg {
+        .Toggle => {
+            if !s.on {
+                s.on = true
+                s.pad_started = true
+                let a = web.AudioBuf.new()
+                a.unlock()
+                a.set_muted(false)
+                a.play(SND_PAD, SND_VOICE_PAD, 0.12, 1.0, 0.0, true, 0.0)
+                a.play(SND_CHIME, SND_VOICE_CHIME, 0.9, 1.0, 0.0, false, 0.0)
+                let ab = a.to_vec()
+                cmds.audio_bytes(ab.view_of())
+                cmds.storage_set(SND_PREF_KEY, "on")
+            } else {
+                s.on = false
+                s.pad_started = false
+                let a = web.AudioBuf.new()
+                a.stop(SND_VOICE_PAD, 0.2)
+                let ab = a.to_vec()
+                cmds.audio_bytes(ab.view_of())
+                cmds.storage_set(SND_PREF_KEY, "off")
+            }
+            true
+        }
+    }
+}
+
+pub fn sound_notify(
+    mut s: SoundState,
+    kind: u32,
+    req_id: u32,
+    payload: str,
+    mut cmds: web.Cmds<SoundMsg>,
+) -> bool {
+    if kind == web.HOST_STORAGE.to_u32() && req_id == SND_REQ_PREF {
+        if payload.trim() == "on" && !s.on {
+            s.on = true
+            return true
+        }
+        return false
+    }
+    if kind == web.HOST_WINDOW_INTERACT.to_u32() && req_id == SND_REQ_PTR {
+        if s.on {
+            if !s.pad_started {
+                s.pad_started = true
+                let a = web.AudioBuf.new()
+                a.unlock()
+                a.play(SND_PAD, SND_VOICE_PAD, 0.12, 1.0, 0.0, true, 0.0)
+                a.play(SND_TICK, SND_VOICE_TICK, 0.38, 1.0, 0.0, false, 0.0)
+                let ab = a.to_vec()
+                cmds.audio_bytes(ab.view_of())
+            } else {
+                s.ticks = (s.ticks + 1u32) % 6u32
+                let rate = 0.94 + s.ticks.to_f32() * 0.024
+                let pan = (s.ticks.to_f32() - 2.5) * 0.08
+                let a = web.AudioBuf.new()
+                a.play(SND_TICK, SND_VOICE_TICK, 0.36, rate, pan, false, 0.0)
+                let ab = a.to_vec()
+                cmds.audio_bytes(ab.view_of())
+            }
+        }
+        return false
+    }
+    false
+}
+
+pub fn sound_draw(s: SoundState, mut v: web.View<SoundMsg>) {
+    v.button { v =>
+        v.type_attr("button")
+        v.class("f-themetoggle f-soundtoggle")
+        v.attr("data-sound", if s.on { "on" } else { "off" })
+        v.aria_label(if s.on { "Mute sound" } else { "Enable sound" })
+        v.attr("title", if s.on { "Sound on (click to mute)" } else { "Sound off (click to enable)" })
+        v.attr("aria-pressed", if s.on { "true" } else { "false" })
+        v.on_click(.Toggle)
+        v.svg_el("svg", { v =>
+            v.attr("viewBox", "0 0 16 16")
+            v.attr("width", "14")
+            v.attr("height", "14")
+            v.attr("fill", "none")
+            v.attr("stroke", "currentColor")
+            v.attr("stroke-width", "1.35")
+            v.attr("stroke-linecap", "round")
+            v.attr("stroke-linejoin", "round")
+            v.attr("aria-hidden", "true")
+            v.svg_path("M2.5 6.2h2.6L8.5 3.4v9.2L5.1 9.8H2.5z")
+            if s.on {
+                v.svg_path("M10.8 5.9a2.8 2.8 0 0 1 0 4.2")
+                v.svg_path("M12.7 4.2a5.2 5.2 0 0 1 0 7.6")
+            } else {
+                v.svg_path("M11 6.2l3 3.6M14 6.2l-3 3.6")
+            }
+        })
+    }
+}
+
+priv fn snd_load_id(mut a: web.AudioBuf, id: u32, pcm: Vec<f32>) {
+    a.load_pcm_f32(id, 48000u32, 1u16, pcm)
+}
+
+priv fn snd_make_tick() -> Vec<f32> {
+    let n = (0.11 * SND_SR).to_u64()
+    let out = Vec.filled<f32>(n, 0.0)
+    for i in 0..n {
+        let t = i.to_f32() / SND_SR
+        let atk = std.f32.min(1.0, t / 0.004)
+        let env = atk * std.f32.exp(-t * 68.0)
+        let tone = std.f32.sin(SND_TAU * 1650.0 * t) * 0.62 + std.f32.sin(SND_TAU * 2470.0 * t) * 0.24
+        out[i] = tone * env * 0.5
+    }
+    out
+}
+
+priv fn snd_make_chime() -> Vec<f32> {
+    let n = (1.15 * SND_SR).to_u64()
+    let out = Vec.filled<f32>(n, 0.0)
+    snd_add_tone(mut out, 0.0, 0.75, 587.33, 587.33, 0.32, 5.4)
+    snd_add_tone(mut out, 0.085, 0.9, 880.0, 880.0, 0.28, 5.0)
+    snd_add_tone(mut out, 0.17, 1.0, 1174.66, 1174.66, 0.22, 4.8)
+    for i in 0..n {
+        let t = i.to_f32() / SND_SR
+        let tail = std.f32.min(1.0, (1.15 - t) / 0.05)
+        out[i] = std.f32.clamp(out[i] * 0.9 * tail, -0.85, 0.85)
+    }
+    out
+}
+
+priv fn snd_add_tone(
+    mut out: Vec<f32>,
+    at_s: f32,
+    dur_s: f32,
+    f0: f32,
+    f1: f32,
+    peak: f32,
+    decay: f32,
+) {
+    let start = (at_s * SND_SR).to_u64()
+    let len = (dur_s * SND_SR).to_u64()
+    for i in 0..len {
+        let idx = start + i
+        if idx >= out.len() { break }
+        let t = i.to_f32() / SND_SR
+        let x = i.to_f64() / len.to_f64()
+        let f = f0.to_f64() + (f1.to_f64() - f0.to_f64()) * x
+        let phase = SND_TAU.to_f64() * f * t.to_f64()
+        let atk = std.f32.min(1.0, t / 0.012)
+        let env = atk * std.f32.exp(-t * decay)
+        let tone = std.f32.sin(phase.to_f32()) + 0.22 * std.f32.sin(phase.to_f32() * 2.0 + 0.4)
+        out[idx] += tone * env * peak
+    }
+}
+
+priv fn snd_make_pad() -> Vec<f32> {
+    // 2 s seamless loop: every partial and LFO completes an integer number of cycles.
+    let n = (2.0 * SND_SR).to_u64()
+    let out = Vec.filled<f32>(n, 0.0)
+    for i in 0..n {
+        let t = i.to_f32() / SND_SR
+        let lfo1 = 0.72 + 0.28 * std.f32.sin(SND_TAU * 1.0 * t)
+        let lfo2 = 0.66 + 0.34 * std.f32.sin(SND_TAU * 0.5 * t + 1.4)
+        let lfo3 = 0.55 + 0.45 * std.f32.sin(SND_TAU * 1.5 * t + 0.3)
+        let v = std.f32.sin(SND_TAU * 110.0 * t) * 0.26
+        v += std.f32.sin(SND_TAU * 110.5 * t + 0.9) * 0.11
+        v += std.f32.sin(SND_TAU * 165.0 * t + 0.6) * 0.15 * lfo2
+        v += std.f32.sin(SND_TAU * 165.5 * t + 2.1) * 0.05 * lfo2
+        v += std.f32.sin(SND_TAU * 220.0 * t + 1.1) * 0.10 * lfo1
+        v += std.f32.sin(SND_TAU * 277.0 * t + 0.3) * 0.065 * lfo3
+        v += std.f32.sin(SND_TAU * 330.0 * t + 1.4) * 0.055 * lfo2
+        v += std.f32.sin(SND_TAU * 440.0 * t + 0.7) * 0.025 * lfo3
+        out[i] = std.f32.clamp(v * 0.9, -0.8, 0.8)
+    }
+    out
+}
