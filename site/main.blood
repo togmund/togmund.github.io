@@ -7,6 +7,7 @@ pub struct PageAssets {
     hero_wasm: str
     gpu_js: str
     audio_js: str
+    css_url: str
 }
 
 priv fn page_head(title: str, description: str, assets: PageAssets) -> web.Head {
@@ -16,7 +17,7 @@ priv fn page_head(title: str, description: str, assets: PageAssets) -> web.Head 
     h.theme_color = "#0a0a0a"
     h.preload_font("/assets/fonts/inter-tight.woff2")
     h.preload_font("/assets/fonts/jetbrains-mono.woff2")
-    h.stylesheet("/assets/css/design-f.css")
+    h.stylesheet(assets.css_url)
     h.module_script(assets.gpu_js)
     h.module_script(assets.audio_js)
     h.theme_init = true
@@ -216,10 +217,14 @@ priv fn build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fails {
     let hero_wasm = site.add_asset("hero.wasm", "target/hero.wasm")?
     let gpu_js = site.add_asset("blood-gpu.js", "site/vendor/blood-gpu.min.js")?
     let audio_js = site.add_asset("blood-audio.js", "site/vendor/blood-audio.min.js")?
+    // Content-hash the stylesheet URL so browsers never pair new HTML with an old cached CSS file.
+    // `site/public/assets/css/design-f.css` is still copied for the legacy unhashed URL.
+    let css_url = site.add_asset("design-f.css", "site/public/assets/css/design-f.css")?
     let assets = PageAssets {
         hero_wasm: hero_wasm,
         gpu_js: gpu_js,
         audio_js: audio_js,
+        css_url: css_url,
     }
 
     site.add_page("/", home_document(assets))
